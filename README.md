@@ -45,7 +45,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -AutoStart
 2. 启动 dsh-pet 与本地桥接服务。
 3. 备份并调整 dsh-pet 原生菜单，把对话接到本地 Codex 网关。
 4. 关闭自动 AI 碎碎念；保留用户手动点播入口。
-5. 指定 `-AutoStart` 时，注册当前用户登录后延迟 30 秒运行的隐藏监听任务，异常退出后自动重试；无法注册任务时回退到「启动」文件夹快捷方式。
+5. 指定 `-AutoStart` 时，注册当前用户登录后延迟 30 秒运行的隐藏监听任务，通过无控制台的 WScript 入口静默启动，不保留终端窗口；异常退出后自动重试，无法注册任务时回退到「启动」文件夹快捷方式。
 
 `ExecutionPolicy Bypass` 只作用于该次 PowerShell 进程，不会修改系统执行策略。
 

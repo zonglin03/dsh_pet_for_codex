@@ -6,7 +6,13 @@ $watcher = Join-Path $PSScriptRoot 'auto-bridge.mjs'
 $launcher = Join-Path $PSScriptRoot 'auto-launch.vbs'
 $psPath = Join-Path $PSScriptRoot 'start-auto.ps1'
 $command = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $psPath + '"'
-$vbs = 'CreateObject("WScript.Shell").Run "' + $command.Replace('"', '""') + '", 0, False'
+$vbs = @(
+    'Set shell = CreateObject("WScript.Shell")'
+    ('command = "' + $command.Replace('"', '""') + '"')
+    'waitForExit = (WScript.Arguments.Count > 0)'
+    'If waitForExit Then command = command & " -Wait"'
+    'WScript.Quit shell.Run(command, 0, waitForExit)'
+) -join "`r`n"
 Set-Content -LiteralPath $launcher -Value $vbs -Encoding Unicode
 $startup = [Environment]::GetFolderPath('Startup')
 $shell = New-Object -ComObject WScript.Shell
@@ -18,7 +24,9 @@ $link.Description = 'Start dsh-pet and its bridge when Codex desktop is running'
 $link.Save()
 try {
     $taskName = 'Codex dsh-pet auto bridge'
-    $action = New-ScheduledTaskAction -Execute (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $psPath + '" -Wait') -WorkingDirectory $PSScriptRoot
+    # WScript is a GUI process: no terminal window is allocated before PowerShell can hide itself.
+    # Wait for the listener so Task Scheduler can still restart failures.
+    $action = New-ScheduledTaskAction -Execute (Join-Path $env:WINDIR 'System32\wscript.exe') -Argument ('//B //Nologo "' + $launcher + '" --wait') -WorkingDirectory $PSScriptRoot
     $userId = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
     $trigger = New-ScheduledTaskTrigger -AtLogOn -User $userId
     $trigger.Delay = 'PT30S'
