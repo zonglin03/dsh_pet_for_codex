@@ -14,7 +14,7 @@ $link = $shell.CreateShortcut((Join-Path $startup 'Codex dsh-pet auto bridge.lnk
 $link.TargetPath = Join-Path $env:WINDIR 'System32\wscript.exe'
 $link.Arguments = '"' + $launcher + '"'
 $link.WorkingDirectory = $PSScriptRoot
-$link.Description = 'Start dsh-pet and its bridge when Codex Show pet is enabled'
+$link.Description = 'Start dsh-pet and its bridge when Codex desktop is running'
 $link.Save()
 try {
     $taskName = 'Codex dsh-pet auto bridge'
@@ -24,7 +24,7 @@ try {
     $trigger.Delay = 'PT30S'
     $principal = New-ScheduledTaskPrincipal -UserId $userId -LogonType Interactive -RunLevel Limited
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
-    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Listen for Codex Show Mini and recover dsh-pet services when needed.' -Force | Out-Null
+    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Start dsh-pet when Codex desktop is running and recover stopped services.' -Force | Out-Null
 } catch {
     Write-Warning ('Scheduled logon task unavailable; using the Startup shortcut: ' + $_.Exception.Message)
     & $psPath

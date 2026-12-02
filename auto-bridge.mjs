@@ -8,12 +8,7 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 const root = path.dirname(fileURLToPath(import.meta.url));
 const runtime = path.join(root, '.runtime');
-const stateFile = process.env.CODEX_PET_STATE_FILE || path.join(os.homedir(), '.codex', '.codex-global-state.json');
 const log = text => console.log(`${new Date().toISOString()} ${text}`);
-
-export function wantsPet(state, appRunning) {
-  return appRunning && state['electron-avatar-overlay-open'] === true;
-}
 
 async function servicesHealthy() {
   try {
@@ -52,7 +47,7 @@ async function main() {
   let stopping = false;
   process.on('SIGTERM', () => { stopping = true; });
   process.on('SIGINT', () => { stopping = true; });
-  log('Watching Codex Show pet switch');
+  log('Watching Codex desktop process');
   while (!stopping && !fs.existsSync(path.join(runtime, 'auto-stop'))) {
     try {
       if (Date.now() >= checkAt) {
@@ -60,8 +55,7 @@ async function main() {
         running = result.stdout.toLowerCase().includes('chatgpt.exe');
         checkAt = Date.now() + 5000;
       }
-      const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-      const wanted = wantsPet(state, running);
+      const wanted = running;
       let recover = false;
       if (wanted && previous && Date.now() >= healthAt && !retryAt) {
         recover = !(await servicesHealthy());
@@ -71,7 +65,7 @@ async function main() {
       if (wanted && (!previous || recover || (retryAt && Date.now() >= retryAt))) {
         try {
           await launch();
-          log('Show pet → dsh-pet and bridge ready');
+          log('Codex running → dsh-pet and bridge ready');
           retryAt = 0;
           healthAt = Date.now() + 15000;
         } catch (error) {
@@ -82,7 +76,7 @@ async function main() {
       previous = wanted;
       lastError = '';
     } catch (error) {
-      if (error.code !== 'ENOENT' && error.message !== lastError) log(`State read failed: ${error.message}`);
+      if (error.message !== lastError) log(`Process check failed: ${error.message}`);
       lastError = error.message;
     }
     await new Promise(resolve => setTimeout(resolve, 1000));

@@ -4,7 +4,7 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| `auto-bridge.mjs` | 检查 Codex 进程及 `electron-avatar-overlay-open` 开关，调用启动脚本 |
+| `auto-bridge.mjs` | 检查 Codex 桌面进程，自动启动并检查桌宠和桥接健康状态，无需 Mini 开关 |
 | `start.ps1` | 启动或复用 dsh-pet 独立服务及桥接 |
 | `bridge.mjs` | 观察本地 JSONL、映射公开进度、注册菜单、维护气泡与工作状态 |
 | `codex-client.mjs` | 通过 stdio 与本机 Codex app-server 交换 JSON-RPC 消息 |
@@ -29,7 +29,6 @@
 | `CODEX_PET_SESSIONS` | `~/.codex/sessions`，本地日志来源 |
 | `CODEX_PET_RUNTIME` | `~/.dsh/dsh-pet/standalone-runtime.json`，桥接 HTTP 请求运行文件 |
 | `CODEX_PET_ID` | `main`，日志进度及用量气泡的默认宠物 |
-| `CODEX_PET_STATE_FILE` | `~/.codex/.codex-global-state.json`，头像开关状态 |
 | `CODEX_PET_CODEX` | `codex.exe`，app-server 可执行文件 |
 | `CODEX_PET_GATEWAY_PORT` | `3081`，本地网关端口 |
 | `CODEX_PET_WORKSPACE` | 仓库下 `workspace/`，新建默认会话工作目录 |

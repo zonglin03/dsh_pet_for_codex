@@ -8,7 +8,7 @@
 
 | 入口 | 用途 |
 | --- | --- |
-| Codex → 显示虚拟宠物 | 启用自动监听后，启动桌宠和桥接；已运行时复用 |
+| 打开 Codex 桌面应用 | 启用自动监听后，自动启动桌宠和桥接；已运行时复用，无需开启 Mini |
 | 桌宠 → 询问 Codex | 将输入交给持久的「DSH 桌宠」会话 |
 | 桌宠 → 打开 Codex（首项） | 直接唤起 Codex 桌面应用；Ctrl + 左键点击桌宠也可打开 |
 | 更多 → Codex 控制台 | 完整回复、持续输出、任务输入、操作确认、补充问题 |
@@ -23,7 +23,7 @@
 - Windows 10/11；PowerShell 5.1 或更新版本。
 - Node.js **22.12.0+**，建议 Node.js 24；`node`、`npm` 可从终端运行。
 - 已安装并登录的 Codex CLI：`codex login status` 能返回登录状态。
-- 使用「显示虚拟宠物」自动联动时，还需运行 Codex 桌面应用。
+- 自动联动需要运行 Codex 桌面应用。
 - dsh-pet **0.3.8**。未安装时，安装脚本从 npm 安装这一已联调版本。
 
 本项目没有 npm 运行依赖，不包含宠物视频素材或 Electron 安装包。dsh-pet 首次启动可能下载其桌面运行时。
@@ -61,7 +61,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -AutoStart -Wo
 
 ## 使用
 
-1. 点击 Codex 的「显示虚拟宠物」，或双击 `start.cmd`。
+1. 打开 Codex 桌面应用，桌宠会自动启动；也可双击 `start.cmd` 手动启动。
 2. 右键桌宠 → **询问 Codex**，输入任务。
 3. 输入框先显示任务已交给 Codex；后续进度与结果通过桌宠气泡返回。
 4. 右键首项 **打开 Codex** 直接唤起桌面应用；需查看桥接完整回复或处理确认时，从 **更多 → Codex 控制台** 进入。
@@ -84,12 +84,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -AutoStart -Wo
 
 停止桥接或卸载前，先通过控制台停止正在运行的任务。卸载不会删除源码、对话历史、工作文件或上游 npm 包。
 
-启用自动监听后，打开 Codex 的「显示 Mini / 显示虚拟宠物」即可启动桌宠。开关保持开启时，每 15 秒检查桌宠和桥接是否存活，服务退出后自动恢复。升级旧版本后重新运行 `enable-auto.cmd` 即可更新登录启动任务。
+启用自动监听后，打开 Codex 桌面应用即可启动桌宠，无需点击「显示 Mini」或 CMD。监听器每 5 秒检查 Codex 进程；Codex 运行时，每 15 秒检查桌宠和桥接是否存活，服务退出后自动恢复。升级旧版本后重新运行 `enable-auto.cmd` 即可更新登录启动任务。
 
 ## 连接方式与权限
 
 ```text
-Codex 桌面开关 ── 本地状态监听 ── 启动 dsh-pet + bridge
+Codex 桌面进程 ── 本地进程监听 ── 启动 dsh-pet + bridge
 桌宠对话 ── 本地兼容网关 ── codex app-server ── 已登录账户
                                  │
                  实时进度 / 回复 / 审批 / 用量
@@ -127,7 +127,7 @@ Codex 桌面开关 ── 本地状态监听 ── 启动 dsh-pet + bridge
 | 现象 | 检查方法 |
 | --- | --- |
 | 找不到 `codex` | 安装 Codex CLI，重新打开终端，运行 `codex login status` |
-| 点击开关没有反应 | 先运行 `enable-auto.cmd`；查看 `.runtime/auto.log` 和 `auto-error.log` |
+| 打开 Codex 后未自动启动 | 先运行 `enable-auto.cmd`；查看 `.runtime/auto.log` 和 `auto-error.log` |
 | 桌宠未出现 | 查看 `.runtime/pet.log`；检查 dsh-pet 显示位置是否包含 desktop |
 | 提示端口占用 | 保留一份桥接实例；检查 3081 端口是否被其他程序使用 |
 | 控制台提示需要令牌 | 从桌宠右键菜单重新打开，不要手工输入只有端口的 URL |
@@ -152,7 +152,7 @@ npm test
 
 - 支持本机 Windows，尚未验证 macOS/Linux。
 - dsh-pet 以独立桌面进程运行，不替换 Codex 内置宠物；隐藏内置宠物不会强制关闭 dsh-pet。
-- 开关联动和其他聊天的状态观察依赖当前桌面客户端的本地状态与 JSONL 格式，升级后可能需要适配。
+- 自动启动依赖 Codex 桌面进程名（当前为 `ChatGPT.exe`）；其他聊天的状态观察依赖本地 JSONL 格式，升级后可能需要适配。
 - 不提供远程主机所有聊天的实时订阅，不会自动向其他聊天追加消息。
 
 ## 致谢与许可
