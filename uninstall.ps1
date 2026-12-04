@@ -17,15 +17,16 @@ if (Test-Path -LiteralPath $runtimeFile) {
     if (Test-Path -LiteralPath $runtimeFile) { throw 'dsh-pet is still stopping. Try uninstall again after it exits.' }
 }
 if (!$petRoot) { $petRoot = if ($env:CODEX_PET_DSH_ROOT) { $env:CODEX_PET_DSH_ROOT } else { Join-Path ((& npm.cmd root -g).Trim()) 'dsh-pet' } }
-$spriteBackup = Join-Path $PSScriptRoot 'backups\sprite.js.original'
-if (Test-Path -LiteralPath $spriteBackup) { Copy-Item -LiteralPath $spriteBackup -Destination (Join-Path $petRoot 'runtime\electron-helper\sprite.js') -Force }
+& node (Join-Path $PSScriptRoot 'dsh-ui.mjs') --restore $petRoot
+if ($LASTEXITCODE -ne 0) { throw 'Could not restore menus for the installed dsh-pet version.' }
 $aiBackup = Join-Path $petHome 'standalone-ai.before-codex.json'
 $aiFile = Join-Path $petHome 'standalone-ai.json'
 if (Test-Path -LiteralPath $aiBackup) { Copy-Item -LiteralPath $aiBackup -Destination $aiFile -Force }
 elseif (Test-Path -LiteralPath $aiFile) {
     $settings = Get-Content -LiteralPath $aiFile -Raw | ConvertFrom-Json
-    if ($settings.model -eq 'codex-local') {
-        $settings.enabled = $false
+    if ($settings.model -eq 'codex-local' -or $settings.profiles.custom.model -eq 'codex-local') {
+        if ($settings.profiles) { $settings.profiles.custom.model = ''; $settings.keys.CUSTOM_API_KEY = '' }
+        else { $settings.enabled = $false }
         [IO.File]::WriteAllText($aiFile, ($settings | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
     }
 }

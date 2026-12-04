@@ -5,6 +5,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { CodexClient } from './codex-client.mjs';
+import { parseChatContent } from './chat-input.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const runtime = path.join(root, '.runtime');
@@ -53,14 +54,14 @@ export async function startGateway(petRequest, formatUsage) {
     if(!loading)loading=loadConversation().finally(()=>{loading=null;});
     return loading;
   }
-  async function submit(text) {
+  async function submit(text, images=[]) {
     if(busy) throw new Error('Codex 正在处理任务，请完成或停止当前任务后再发送。');
     if(typeof text!=='string'||!text.trim()||text.length>32768)throw new Error('请输入有效任务（不超过 32768 字符）。');
     busy=true; started=false; lastError=null;
     try {
-      await conversation(); push('user',text);
+      await conversation(); push('user',text+(images.length?'\n[附图]':''));
       await status('thinking','Codex 正在处理桌宠任务');
-      const result = await client.call('turn/start',{threadId:saved.threadId,input:[{type:'text',text}]});
+      const result = await client.call('turn/start',{threadId:saved.threadId,input:[{type:'text',text},...images.map(url=>({type:'image',url}))]});
       if(busy)active=result.turn.id;
       return '已交给 Codex。进度与结果会显示在桌宠气泡；完整回复和审批请打开 Codex 控制台。';
     } catch(error) {busy=false;lastError=error.message;throw error;}
@@ -126,7 +127,7 @@ export async function startGateway(petRequest, formatUsage) {
       if(req.headers.origin && req.headers.origin!==`http://${req.headers.host}`)return json(res,403,{error:'Invalid origin'});
       let body={};
       if(req.method==='POST'){
-        const chunks=[];let length=0;for await(const chunk of req){length+=chunk.length;if(length>131072)throw new Error('Request too large');chunks.push(chunk);}
+        const chunks=[];let length=0;for await(const chunk of req){length+=chunk.length;if(length>12*1024*1024)throw new Error('Request too large');chunks.push(chunk);}
         body=JSON.parse(Buffer.concat(chunks).toString()||'{}');
       }
       if(pathname==='/api/state'&&req.method==='GET'){
@@ -148,8 +149,8 @@ export async function startGateway(petRequest, formatUsage) {
       }
       if(pathname==='/v1/chat/completions'&&req.method==='POST'){
         const last=body.messages?.filter(x=>x.role==='user').at(-1);
-        const input=typeof last?.content==='string'?last.content.split('\n\n[配图] 回复结尾可选附一张表情包')[0]:'';
-        const text=await submit(input);
+        const input=parseChatContent(last?.content);
+        const text=await submit(input.text,input.images);
         res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'});
         res.end(`data: ${JSON.stringify({id:'dsh-codex',object:'chat.completion.chunk',choices:[{index:0,delta:{content:text},finish_reason:null}]})}\n\ndata: ${JSON.stringify({id:'dsh-codex',object:'chat.completion.chunk',choices:[{index:0,delta:{},finish_reason:'stop'}]})}\n\ndata: [DONE]\n\n`);return;
       }
@@ -158,5 +159,5 @@ export async function startGateway(petRequest, formatUsage) {
   });
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});
   fs.writeFileSync(path.join(runtime,'gateway.json'),JSON.stringify({port,pid:process.pid}));
-  return {token,port,url,submit,usage,interrupt,open:()=>open(url),openApp:()=>open('codex://'),openThread:()=>open(saved.threadId?`codex://threads/${saved.threadId}`:'codex://'),isBusy:()=>busy,close:()=>{client.close();server.close();fs.rmSync(path.join(runtime,'gateway.json'),{force:true});}};
+  return {token,port,url,submit,usage,interrupt,open:()=>open(url),openSettings:settingsUrl=>open(settingsUrl),openApp:()=>open('codex://'),openThread:()=>open(saved.threadId?`codex://threads/${saved.threadId}`:'codex://'),isBusy:()=>busy,close:()=>{client.close();server.close();fs.rmSync(path.join(runtime,'gateway.json'),{force:true});}};
 }

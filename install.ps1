@@ -7,7 +7,7 @@ Get-Command codex -ErrorAction Stop | Out-Null
 $petRoot = if ($env:CODEX_PET_DSH_ROOT) { $env:CODEX_PET_DSH_ROOT } else { Join-Path ((& npm.cmd root -g).Trim()) 'dsh-pet' }
 $petEntry = Join-Path $petRoot 'lib\standalone.js'
 if (!(Test-Path -LiteralPath $petEntry)) {
-    & npm.cmd install -g dsh-pet@0.3.8
+    & npm.cmd install -g dsh-pet@0.4.11
     if ($LASTEXITCODE -ne 0) { throw 'dsh-pet installation failed.' }
 }
 & (Join-Path $PSScriptRoot 'start.ps1')

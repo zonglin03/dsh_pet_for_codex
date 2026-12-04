@@ -77,21 +77,9 @@ function latestRates(file) {
 
 async function installUsageMenu() {
   const rt = JSON.parse(fs.readFileSync(petRuntime, 'utf8'));
-  const file = path.join(rt.pluginRoot, 'runtime', 'electron-helper', 'sprite.js');
-  let source = fs.readFileSync(file, 'utf8');
-  const oldLabel = "tools.push({ label: '查看余额', action: 'show-balance' });";
-  const newLabel = "tools.push({ label: '查看剩余用量', action: 'show-balance' });";
-  const oldCall = 'S.postAction(BALANCE_URL)';
-  const newCall = "S.postAction(BASE + '/menu/click', { owner: 'Codex 用量', label: '查看剩余用量', pet: this.pet.id })";
-  if (source.includes(newLabel) && source.includes(newCall)) { log('Usage menu already installed'); return; }
-  if (!source.includes(oldLabel) || !source.includes(oldCall)) throw new Error('Unknown dsh-pet menu version; no changes made');
-  const backup = path.join(root, 'backups', 'sprite.js.original');
-  fs.mkdirSync(path.dirname(backup), { recursive: true });
-  if (!fs.existsSync(backup)) fs.copyFileSync(file, backup);
-  source = source.replace(oldLabel, newLabel).replace(oldCall, newCall);
-  fs.writeFileSync(file, source);
-  await request('/reload', 'POST', {});
-  log('Installed remaining-usage menu; original sprite.js saved in backups');
+  const { installUi } = await import('./dsh-ui.mjs');
+  if (installUi(rt.pluginRoot)) await request('/reload', 'POST', {});
+  log('Codex menus installed; original files backed up by dsh-pet version');
 }
 
 export async function request(route, method = 'GET', body) {
@@ -163,7 +151,7 @@ async function main() {
   while (!stopping && !fs.existsSync(path.join(runtime, 'stop'))) {
     try {
       if (!menuRegistered) {
-        await request('/menu/item', 'POST', { owner: usageOwner, labels: [usageLabel,'打开 Codex','Codex 控制台','停止 Codex 任务','打开 Codex 会话'] });
+        await request('/menu/item', 'POST', { owner: usageOwner, labels: [usageLabel,'打开 Codex','Codex 控制台','桌宠设置','停止 Codex 任务','打开 Codex 会话'] });
         menuRegistered = true;
       }
       if (Date.now() >= scanAt) {
@@ -234,6 +222,7 @@ async function main() {
         log('Displayed remaining usage');
       }
       if(clicks['打开 Codex'])gateway.openApp();
+      if(clicks['桌宠设置'])gateway.openSettings(JSON.parse(fs.readFileSync(petRuntime,'utf8')).settingsUrl);
       if(clicks['Codex 控制台'])gateway.open();
       if(clicks['打开 Codex 会话'])gateway.openThread();
       if(clicks['停止 Codex 任务']) {

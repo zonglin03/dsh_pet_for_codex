@@ -10,7 +10,7 @@ export class CodexClient extends EventEmitter {
     return this.connecting;
   }
   async initialize() {
-    this.child = spawn(process.env.CODEX_PET_CODEX || 'codex.exe', ['app-server', '--stdio'], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    this.child = spawn(process.env.CODEX_PET_CODEX || 'codex.exe', ['app-server'], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
     this.child.stderr.on('data', () => {});
     readline.createInterface({ input: this.child.stdout }).on('line', line => {
       let msg; try { msg = JSON.parse(line); } catch { return; }
