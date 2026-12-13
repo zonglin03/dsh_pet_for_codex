@@ -75,13 +75,6 @@ function latestRates(file) {
   return null;
 }
 
-async function installUsageMenu() {
-  const rt = JSON.parse(fs.readFileSync(petRuntime, 'utf8'));
-  const { installUi } = await import('./dsh-ui.mjs');
-  if (installUi(rt.pluginRoot)) await request('/reload', 'POST', {});
-  log('Codex menus installed; original files backed up by dsh-pet version');
-}
-
 export async function request(route, method = 'GET', body) {
   const rt = JSON.parse(fs.readFileSync(petRuntime, 'utf8'));
   const response = await fetch(`http://127.0.0.1:${rt.port}/dsh-pet-7340${route}`, {
@@ -111,7 +104,6 @@ function discover(dir, result = []) {
 }
 
 async function main() {
-  if (process.argv.includes('--install-ui')) { await installUsageMenu(); return; }
   if (process.argv.includes('--usage')) {
     const events = discover(sessionsRoot).map(x => latestRates(x.file)).filter(Boolean).sort((a,b) => Date.parse(b.timestamp)-Date.parse(a.timestamp));
     const latest = events[0];
@@ -142,7 +134,9 @@ async function main() {
   let scanAt = 0, lastDisplay = '', lastError = '', clearAt = 0, activeFile = null;
   fs.writeFileSync(path.join(runtime, 'bridge.pid'), String(process.pid));
   fs.rmSync(path.join(runtime, 'stop'), { force: true });
-  await show({ state: 'success', task: 'Codex 桥接已连接', text: '已连接 Codex，等待新的任务或进度消息。', done: true });
+  // A hidden pet can reject the greeting. Keep the menu and stop loop running.
+  await show({ state: 'success', task: 'Codex 桥接已连接', text: '已连接 Codex，等待新的任务或进度消息。', done: true })
+    .catch(error => log(`Startup notification skipped: ${error.message}`));
   clearAt = Date.now() + 12000;
   log('Connected; watching new local Codex session events');
   let stopping = false;

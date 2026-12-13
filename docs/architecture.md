@@ -10,18 +10,18 @@
 | `codex-client.mjs` | 通过 stdio 与本机 Codex app-server 交换 JSON-RPC 消息 |
 | `gateway.mjs` | 管理持久会话、任务、实时事件、用量、访问令牌和 HTTP API |
 | `console.html` | 同源控制台，显示完整回复与审批、提交任务或答案 |
-| `install-codex.mjs` | 备份原配置，将 dsh-pet 原生对话指向兼容网关并调整菜单 |
-| `dsh-ui.mjs` | 适配 0.4.11 模块化菜单与旧版 0.3.8，按版本备份/恢复，重复安装不重复注入 |
+| `install-codex.mjs` | 备份原配置，将 dsh-pet 原生对话指向兼容网关 |
+| `dsh-ui.mjs` | 校验 0.4.14 原文件，适配右键菜单、Ctrl 单击和设置页，卸载时恢复备份 |
 | `chat-input.mjs` | 把上游文字与图片消息转换为 Codex 输入 |
-| `update.ps1` | 备份用户配置，停止旧进程，安装完整 0.4.11 并恢复静默联动 |
+| `update.ps1` | 备份用户配置，停止旧进程，安装原版 0.4.14 并接入 Codex |
 
 桥接启动时只启动本地服务；第一次发送桌宠任务时才建立其持久会话。用量查询会连接 app-server，但不会创建对话或调用模型。
 
 ## 联调版本
 
 - Windows，Node.js 24.18.0。
-- dsh-pet 0.4.11；保留 0.3.8 菜单兼容路径供旧安装迁移。
-- Codex CLI 0.173.0-alpha.4.1；Codex 桌面沿用本机已安装发行版。
+- dsh-pet 0.4.14 独立模式。安装时使用 `--legacy-peer-deps` 跳过 DSH 宿主的 peer 依赖，避免宿主组件间的 Cordis 版本冲突。
+- Codex CLI 0.177.4。未在 PATH 找到 `codex.exe` 时，启动脚本会查找已安装的 Windows Codex 应用。
 
 这是联调环境记录，不表示这些版本之外一定兼容。安装器固定 dsh-pet 版本；Codex 沿用用户本机安装。
 
@@ -60,8 +60,8 @@
 
 其他本地聊天：启动时选取最近 20 个 JSONL 并从末尾观察，之后发现新文件；不回放已有进度。持续无新事件时回空闲。桌宠自己发起的任务优先显示，避免其他聊天覆盖它的工作状态。
 
-原生菜单修改属于上游源码适配，更新可能覆盖；0.4.11 的 `sprite/menu.js` 与 `sprite/input.js` 原文按版本保存在忽略的 `backups/` 中。0.3.8 的旧备份只用于恢复该旧版。AI 配置备份留在 DSH home，并限制为当前用户。发布时不复制运行目录和配置备份。
+桥接通过 `/menu/item` 注册动作，通过 `/menu/events` 读取点击。桌面菜单沿用 `open-site`、`show-balance`、`balance-list` 的排序键，分别转发到打开 Codex、查看剩余用量、Codex 控制台。设置页保留本地配置读取，移除服务商编辑表单和原余额轮询。原文件备份在 `backups/`，AI 配置备份保留在 DSH home 并限制为当前用户。发布时不复制运行目录和配置备份。
 
-0.4.11 的 AI 配置使用 `service + profiles + keys`，安装器只修改 `custom` 路由到本机网关；其他服务商字段保留。图片通过 OpenAI 兼容消息中的 `image_url` 数据 URL 转为 app-server 的 `image` 输入。网关最多接收 12 MiB 请求，控制台历史仅显示附图标记，不暴露图片 base64。
+0.4.14 的 AI 配置使用 `service + profiles + keys`，安装器将 `custom` 路由到本机网关，保留其他服务商字段。网关最多接收 12 MiB 请求。
 
 当前控制台直接支持命令审批、文件审批、补充问答。其他 app-server 扩展请求保留原始参数供用户手动回答，不做自动授权。网络重连提示会在任务成功后清除。

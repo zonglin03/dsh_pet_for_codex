@@ -3,7 +3,6 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { installUi } from './dsh-ui.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const home=path.join(os.homedir(),'.dsh','dsh-pet');
 const rt=JSON.parse(fs.readFileSync(path.join(home,'standalone-runtime.json'),'utf8'));
@@ -23,5 +22,4 @@ const settings=version==='0.3.8'?{...profile,apiKey:token,enabled:true,automatic
 const res=await fetch(`http://127.0.0.1:${rt.port}/standalone-ai/settings`,{method:'POST',headers:{'Content-Type':'application/json','X-DSH-Pet-Token':rt.token},body:JSON.stringify(settings)});
 const result=await res.json();
 if(!res.ok)throw Error(result.error||'DSH settings save failed');
-if(installUi(rt.pluginRoot))await fetch(`http://127.0.0.1:${rt.port}/dsh-pet-7340/reload`,{method:'POST',headers:{'Content-Type':'application/json','X-DSH-Pet-Token':rt.token},body:'{}'});
 console.log('DSH chat now routes to the signed-in local Codex; automatic AI whispers disabled.');

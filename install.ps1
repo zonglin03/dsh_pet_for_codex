@@ -3,16 +3,13 @@ $ErrorActionPreference = 'Stop'
 $nodePath = (Get-Command node -ErrorAction Stop).Source
 $nodeVersion = & $nodePath -p 'process.versions.node'
 if ([version]$nodeVersion -lt [version]'22.12.0') { throw 'Node.js 22.12.0 or later is required.' }
-Get-Command codex -ErrorAction Stop | Out-Null
 $petRoot = if ($env:CODEX_PET_DSH_ROOT) { $env:CODEX_PET_DSH_ROOT } else { Join-Path ((& npm.cmd root -g).Trim()) 'dsh-pet' }
 $petEntry = Join-Path $petRoot 'lib\standalone.js'
 if (!(Test-Path -LiteralPath $petEntry)) {
-    & npm.cmd install -g dsh-pet@0.4.11
+    & npm.cmd install -g dsh-pet@0.4.14 --legacy-peer-deps
     if ($LASTEXITCODE -ne 0) { throw 'dsh-pet installation failed.' }
 }
 & (Join-Path $PSScriptRoot 'start.ps1')
-& $nodePath (Join-Path $PSScriptRoot 'bridge.mjs') --install-ui
-if ($LASTEXITCODE -ne 0) { throw 'dsh-pet menu integration failed.' }
 & $nodePath (Join-Path $PSScriptRoot 'install-codex.mjs')
 if ($LASTEXITCODE -ne 0) { throw 'Codex provider integration failed.' }
 if ($Workspace) {
